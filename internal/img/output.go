@@ -338,7 +338,11 @@ func (s *Scaffold) image() (image.Image, error) {
 				int((cr.Settings>>48)&0xFF), // #nosec G115
 			)
 
-			dc.DrawRectangle(x, y-h+12, w, h)
+			// Snap both edges to pixel rows so adjacent backgrounds meet cleanly.
+			top := y - h + 12
+			pixelTop := math.Round(top)
+			pixelBottom := math.Round(top + h*s.lineSpacing)
+			dc.DrawRectangle(x, pixelTop, w, pixelBottom-pixelTop)
 			dc.Fill()
 		}
 

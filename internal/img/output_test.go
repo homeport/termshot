@@ -22,6 +22,8 @@ package img_test
 
 import (
 	"bytes"
+	"image/color"
+	"image/png"
 	"strings"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -110,6 +112,40 @@ var _ = Describe("Creating images", func() {
 			scaffold := NewImageCreator()
 			Expect(scaffold.AddContent(&buf)).ToNot(HaveOccurred())
 			Expect(scaffold).To(LookLike(testdata("expected-ansi.png")))
+		})
+
+		It("should draw adjacent ANSI background colors without a gap", func() {
+			scaffold := NewImageCreator()
+			scaffold.SetColumns(8)
+			scaffold.SetMargin(0)
+			scaffold.SetPadding(20)
+			scaffold.DrawDecorations(false)
+			scaffold.DrawShadow(false)
+
+			const rows = "\x1b[48;2;255;10;10m test \x1b[0m\n\x1b[48;2;10;10;255m test \x1b[0m"
+			Expect(scaffold.AddContent(strings.NewReader(rows))).To(Succeed())
+
+			var buf bytes.Buffer
+			Expect(scaffold.WritePNG(&buf)).To(Succeed())
+			img, err := png.Decode(&buf)
+			Expect(err).NotTo(HaveOccurred())
+
+			red := color.NRGBA{R: 255, G: 10, B: 10, A: 255}
+			blue := color.NRGBA{R: 10, G: 10, B: 255, A: 255}
+			lastRed, firstBlue := -1, -1
+			const x = 48 // Inside the leading space after 40 pixels of padding.
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				switch color.NRGBAModel.Convert(img.At(x, y)) {
+				case red:
+					lastRed = y
+				case blue:
+					if firstBlue == -1 {
+						firstBlue = y
+					}
+				}
+			}
+			Expect(lastRed).To(BeNumerically(">=", 0))
+			Expect(firstBlue).To(Equal(lastRed+1), "first blue pixel should directly follow the last red pixel")
 		})
 	})
 
