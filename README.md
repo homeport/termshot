@@ -65,6 +65,14 @@ termshot --show-cmd -- "ls -a"
 
 Enforce that screenshot is wrapped after the provided number of columns. Use this flag to make sure that the screenshot does not exceed a certain horizontal length.
 
+#### `--fit-width`/`-F`
+
+Shrink the screenshot width to the actual content when it is narrower than `--columns`. By default, `--columns` renders the window at the full column width, which leaves empty space on the right when no line is that long. Combine `--fit-width` with `--columns` to keep the wrapping limit while trimming that trailing dead space. The flag has no effect without `--columns`, since an unbounded screenshot is already sized to its content.
+
+```sh
+termshot --columns 120 --fit-width -- "ls -a"
+```
+
 #### `--no-decoration`
 
 Do not draw window decorations (minimize, maximize, and close button).
