@@ -75,6 +75,15 @@ var _ = Describe("Creating images", func() {
 			Expect(scaffold).To(LookLike(testdata("expected-wrapping.png")))
 		})
 
+		It("should shrink the width to the content when fit-width is configured", func() {
+			scaffold := NewImageCreator()
+			scaffold.SetColumns(20)
+			scaffold.FitWidth(true)
+
+			Expect(scaffold.AddContent(strings.NewReader("foobar"))).ToNot(HaveOccurred())
+			Expect(scaffold).To(LookLike(testdata("expected-fit-width.png")))
+		})
+
 		It("should show the command when configured", func() {
 			scaffold := NewImageCreator()
 			Expect(scaffold.AddCommand("echo", "foobar")).To(Succeed())

@@ -70,6 +70,8 @@ type Scaffold struct {
 
 	clipCanvas bool
 
+	fitWidth bool
+
 	drawDecorations bool
 	drawShadow      bool
 
@@ -143,6 +145,8 @@ func (s *Scaffold) DrawShadow(value bool) { s.drawShadow = value }
 
 func (s *Scaffold) ClipCanvas(value bool) { s.clipCanvas = value }
 
+func (s *Scaffold) FitWidth(value bool) { s.fitWidth = value }
+
 func (s *Scaffold) GetFixedColumns() int {
 	if s.columns != 0 {
 		return s.columns
@@ -215,15 +219,28 @@ func (s *Scaffold) measureContent() (width float64, height float64) {
 	// temporary drawer for reference calucation
 	tmpDrawer := &imgfont.Drawer{Face: s.regular}
 
-	// width, either by using longest line, or by fixed column value
-	switch s.columns {
-	case 0: // unlimited: max width of all lines
+	// measureLongestLine returns the width of the widest actual line of
+	// content. Because content is already wrapped to the configured column
+	// count in AddContent, this never exceeds the fixed column width.
+	measureLongestLine := func() float64 {
+		var longest float64
 		for _, line := range lines {
 			advance := tmpDrawer.MeasureString(line)
-			if lineWidth := float64(advance >> 6); lineWidth > width {
-				width = lineWidth
+			if lineWidth := float64(advance >> 6); lineWidth > longest {
+				longest = lineWidth
 			}
 		}
+
+		return longest
+	}
+
+	// width, either by using longest line, or by fixed column value
+	switch {
+	case s.columns == 0 || s.fitWidth:
+		// unlimited, or shrink-to-fit: use the width of the widest line. When
+		// --fit-width is set together with a fixed column count, this trims the
+		// trailing dead space that the fixed width would otherwise leave.
+		width = measureLongestLine()
 
 	default: // fixed: max width based on column count
 		width = float64(tmpDrawer.MeasureString(strings.Repeat("a", s.GetFixedColumns())) >> 6)

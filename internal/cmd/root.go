@@ -88,6 +88,13 @@ window including all terminal colors and text decorations.
 			pt.Cols(uint16(columns))
 		}
 
+		// Shrink the screenshot width to the actual content width when it is
+		// narrower than the configured column count (avoids trailing dead space)
+		//
+		if val, err := cmd.Flags().GetBool("fit-width"); err == nil {
+			scaffold.FitWidth(val)
+		}
+
 		// Change margin if requested
 		if margin, err := cmd.Flags().GetInt("margin"); err == nil {
 			if margin < 0 {
@@ -304,6 +311,7 @@ func init() {
 	// flags to control look
 	rootCmd.Flags().BoolP("show-cmd", "c", false, "include command in screenshot")
 	rootCmd.Flags().IntP("columns", "C", 0, "force fixed number of columns in screenshot")
+	rootCmd.Flags().BoolP("fit-width", "F", false, "shrink screenshot width to the content when it is narrower than --columns")
 	rootCmd.Flags().IntP("margin", "m", 48, "set margin around the window")
 	rootCmd.Flags().IntP("padding", "p", 24, "set padding around the content inside window")
 	rootCmd.Flags().Bool("no-decoration", false, "do not draw window decorations")
